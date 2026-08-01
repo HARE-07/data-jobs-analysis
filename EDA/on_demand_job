@@ -1,0 +1,26 @@
+SELECT
+  sk.skill_name,
+  COUNT(*) AS demand_count
+FROM job_posting_fact AS jpf
+INNER JOIN skills_job_dict AS sd
+  ON jpf.job_id = sd.job_id
+INNER JOIN skills_dim AS sk
+  ON sd.skill_id = sk.skill_id
+where jpf.job_title_short = 'Data Engineer'
+and jpf.job_work_home=TRUE
+GROUP BY sk.skill_name
+ORDER BY demand_count DESC
+LIMIT 10;
+
+
+# skill_name,   |     demand_count
+        sql,    |    14195
+        python, |     13878
+        aws,    |    8561
+        azure,  |     6980
+        spark,  |    6597
+        airflow,|     4320
+    snowflake,  |     4036
+        java,   |     3800
+    databricks, |     3700
+        kafka,  |     3383
