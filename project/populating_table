@@ -1,0 +1,51 @@
+insert into company_dim(company_name)
+select DISTINCT company_name from data_analytics.job
+where company_name is not NULL and company_name <> "";
+
+select * from company_dim limit 20;
+
+
+INSERT INTO job_posting_fact (
+    staging_id, company_id, job_title_short, job_title, job_location, job_via,
+    job_schedule_types, job_work_home, search_location, job_posted_date,
+    job_degree_mention, job_heal_insurance, job_country, salary_rate,
+    salary_year_avg, salary_hours_avg)
+    SELECT
+    s.staging_id,
+    c.company_id,
+    s.job_title_short, s.job_title, s.job_location, s.job_via,
+    s.job_schedule_types,
+    s.job_work_home = 'True',       
+    s.search_location, s.job_posted_date,
+    s.job_degree_mention = 'True',
+    s.job_heal_insurance = 'True',
+    s.job_country, s.salary_rate,
+    NULLIF(s.salary_year_avg, ''),
+ NULLIF(s.salary_hours_avg, '')
+FROM data_analytics.job s
+left JOIN company_dim c on c.company_name = s.company_name;
+
+
+INSERT INTO skills_dim (skill_name)
+SELECT DISTINCT jt.skill
+FROM data_analytics.job s
+JOIN JSON_TABLE(
+    REPLACE(s.job_skill, '''', '"'),
+    '$[*]' COLUMNS (skill VARCHAR(100) PATH '$')
+) AS jt
+WHERE s.job_skill IS NOT NULL AND s.job_skill <> '';
+
+
+INSERT INTO skills_job_dict (job_id, skill_id)
+SELECT DISTINCT f.job_id, d.skill_id
+FROM data_analytics.job s
+JOIN job_posting_fact f ON f.staging_id = s.staging_id
+JOIN JSON_TABLE(
+    REPLACE(s.job_skill, '''', '"'),
+    '$[*]' COLUMNS (skill VARCHAR(100) PATH '$')
+) AS jt ON TRUE
+JOIN skills_dim d ON d.skill_name COLLATE utf8mb4_0900_ai_ci = jt.skill COLLATE utf8mb4_0900_ai_ci
+WHERE s.job_skill IS NOT NULL AND s.job_skill <> '';
+
+
+
